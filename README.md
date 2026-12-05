@@ -61,17 +61,19 @@ streamlit run app.py
 
 Then open the local URL Streamlit prints (usually `http://localhost:8501`).
 
-## 🔐 Authentication setup
+## 🔐 Authentication & Database setup (Supabase Auth + RLS)
 
-PharmaGuard uses Streamlit's built-in OIDC authentication (`st.login` / `st.user` / `st.logout`) with Google so each user's saved prediction history stays private.
+PharmaGuard uses **Supabase Auth (Google OAuth with PKCE)** for sign-in and **Supabase PostgreSQL** with Row-Level Security (`auth.uid()`) so every Google user gets a unique Supabase UUID and isolated prediction history.
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), create an **OAuth 2.0 Client ID** (Application type: **Web application**).
-2. Under **Authorized redirect URIs**, add:
-   - `http://localhost:8501/oauth2callback` (for local development)
-   - `https://<your-app>.streamlit.app/oauth2callback` (for Streamlit Community Cloud)
-3. Configure the OAuth consent screen and add your **Test users** while the app is in **Testing** mode.
-4. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in `cookie_secret` (a long random string), `client_id`, and `client_secret` (never commit `.streamlit/secrets.toml`).
-5. On **Streamlit Community Cloud**, paste the same `[auth]` TOML block into your app's **Secrets** settings (update `redirect_uri` to `https://<your-app>.streamlit.app/oauth2callback`). Note that local SQLite files (`data/pharmaguard_users.db`) reset when the app restarts on Community Cloud.
+1. **Create the database schema**:
+   - Open your **Supabase Dashboard → SQL Editor** and run [supabase_schema.sql](supabase_schema.sql) (creates `profiles`, `predictions`, the `auth.users` trigger, and RLS policies).
+2. **Enable Google OAuth in Supabase**:
+   - In **Supabase Dashboard → Authentication → Providers → Google**, enable Google and paste your Google OAuth **Client ID** and **Client Secret**.
+   - In **Supabase Dashboard → Authentication → URL Configuration**, set **Site URL** to `http://localhost:8501` and add `http://localhost:8501/**` (plus `https://<your-app>.streamlit.app/**` for deployment) under **Redirect URLs**.
+   - In **Google Cloud Console → Credentials → OAuth 2.0 Client**, add `https://<your-project-ref>.supabase.co/auth/v1/callback` under **Authorized redirect URIs**.
+3. **Configure local secrets**:
+   - Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in your `[supabase]` `url`, `key` (publishable/anon key), and `redirect_uri` (never commit `.streamlit/secrets.toml`).
+   - On **Streamlit Community Cloud**, paste the same `[supabase]` TOML block into your app's **Secrets** settings.
 
 ## 📊 Current model results (already trained and saved)
 
