@@ -1,4 +1,4 @@
-streamlit>=1.38
+streamlit[auth]>=1.42
 pandas>=2.2
 numpy>=1.26
 scikit-learn>=1.5
@@ -6,3 +6,4 @@ matplotlib>=3.9
 seaborn>=0.13
 plotly>=5.22
 joblib>=1.4
+supabase>=2.0

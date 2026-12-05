@@ -32,3 +32,12 @@ Desktop.ini
 
 # Accidental brace-expansion directory on Windows
 {data,src,models,reports,.streamlit}/
+
+# Secrets & local databases
+.streamlit/secrets.toml
+imp.txt
+client_secret_*.json
+*.db
+*.sqlite3
+.streamlit/secrets.toml
+.imp.txt

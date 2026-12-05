@@ -61,6 +61,18 @@ streamlit run app.py
 
 Then open the local URL Streamlit prints (usually `http://localhost:8501`).
 
+## 🔐 Authentication setup
+
+PharmaGuard uses Streamlit's built-in OIDC authentication (`st.login` / `st.user` / `st.logout`) with Google so each user's saved prediction history stays private.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create an **OAuth 2.0 Client ID** (Application type: **Web application**).
+2. Under **Authorized redirect URIs**, add:
+   - `http://localhost:8501/oauth2callback` (for local development)
+   - `https://<your-app>.streamlit.app/oauth2callback` (for Streamlit Community Cloud)
+3. Configure the OAuth consent screen and add your **Test users** while the app is in **Testing** mode.
+4. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in `cookie_secret` (a long random string), `client_id`, and `client_secret` (never commit `.streamlit/secrets.toml`).
+5. On **Streamlit Community Cloud**, paste the same `[auth]` TOML block into your app's **Secrets** settings (update `redirect_uri` to `https://<your-app>.streamlit.app/oauth2callback`). Note that local SQLite files (`data/pharmaguard_users.db`) reset when the app restarts on Community Cloud.
+
 ## 📊 Current model results (already trained and saved)
 
 | Model | Accuracy | Precision | Recall | F1-score | ROC-AUC |

@@ -5,8 +5,9 @@ Streamlit application (frontend + backend in one deployable app).
 
 Run with:  streamlit run app.py
 """
-import sys
+import json
 import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -20,6 +21,17 @@ from src.predict import (
     predict_adr_risk, check_pair_interaction, load_comparison_report, DRUGS_KB,
 )
 from src.analytics import get_dashboard_data
+from src.auth import (
+    get_google_login_url,
+    exchange_oauth_code,
+    get_current_user,
+    logout_user,
+)
+from src.db import (
+    save_prediction,
+    get_history,
+    delete_history,
+)
 
 # ---------------------------------------------------------------------------
 # PAGE CONFIG
@@ -152,6 +164,38 @@ hr{ border-color:var(--line); }
 """
 st.markdown(CSS, unsafe_allow_html=True)
 
+# ---------------------------------------------------------------------------
+# AUTHENTICATION GATE (Supabase Auth - Google OAuth PKCE)
+# ---------------------------------------------------------------------------
+if "code" in st.query_params:
+    try:
+        exchange_oauth_code(
+            st.query_params["code"],
+            pkce_id=st.query_params.get("pkce_id"),
+        )
+    except Exception as exc:
+        st.error(f"Google sign-in could not be completed: {exc}")
+    else:
+        for param in ("code", "state", "pkce_id"):
+            if param in st.query_params:
+                del st.query_params[param]
+        st.rerun()
+
+auth_user = get_current_user()
+if auth_user is None:
+    _, login_col, _ = st.columns([1, 1.4, 1])
+    with login_col:
+        st.title("🛡️ PharmaGuard")
+        st.write("Explainable AI-based Adverse Drug Reaction risk prediction and drug safety analytics.")
+        st.link_button("Sign in with Google", get_google_login_url(), type="primary")
+        st.caption("Academic prototype for pharmacovigilance decision support only.")
+    st.stop()
+
+user_id = str(auth_user.id)
+user_email = (auth_user.email or "").strip().lower()
+user_meta = auth_user.user_metadata or {}
+user_name = user_meta.get("full_name") or user_meta.get("name") or user_email
+
 
 # ---------------------------------------------------------------------------
 # SIDEBAR NAVIGATION
@@ -168,6 +212,7 @@ PAGES = [
     "💊 Drug Interaction Check",
     "🔍 Explainable AI",
     "📊 Safety Analytics Dashboard",
+    "🗂️ My History",
     "ℹ️ About & Limitations",
 ]
 
@@ -179,6 +224,7 @@ if "page" in st.query_params:
         "interaction": "💊 Drug Interaction Check",
         "explain": "🔍 Explainable AI",
         "analytics": "📊 Safety Analytics Dashboard",
+        "history": "🗂️ My History",
         "about": "ℹ️ About & Limitations"
     }
     if qp in mapping:
@@ -192,6 +238,10 @@ try:
 except ValueError:
     default_idx = 0
 
+st.sidebar.caption(f"Signed in as {user_name}")
+if st.sidebar.button("Log out"):
+    logout_user()
+    st.rerun()
 page = st.sidebar.radio("Navigate", PAGES, index=default_idx, label_visibility="collapsed")
 
 if page != st.session_state["nav_page"]:
@@ -202,6 +252,7 @@ if page != st.session_state["nav_page"]:
         "💊 Drug Interaction Check": "interaction",
         "🔍 Explainable AI": "explain",
         "📊 Safety Analytics Dashboard": "analytics",
+        "🗂️ My History": "history",
         "ℹ️ About & Limitations": "about"
     }
     st.query_params["page"] = reverse_mapping.get(page, "home")
@@ -340,6 +391,11 @@ def page_predict():
             "organ_impairment_risk": "Kidney/Liver sensitivity" in flags,
         }
         result = predict_adr_risk(patient)
+        try:
+            save_prediction(user_id, patient, result)
+            st.caption("Saved to your history.")
+        except Exception:
+            st.warning("Could not save this result to your history.")
         level = result["risk_level"]
         badge_class = {"LOW": "badge-low", "MODERATE": "badge-moderate", "HIGH": "badge-high"}[level]
 
@@ -605,6 +661,54 @@ def page_about():
     st.caption("FDA guidance notes that adverse-event reports alone do not establish that a "
                "drug caused a reported event — PharmaGuard is framed accordingly, as risk/signal "
                "prediction and decision support, not medical diagnosis.")
+    st.caption("Your saved predictions are stored privately under your Google account email "
+               "and can be deleted from My History.")
+
+
+# ---------------------------------------------------------------------------
+# PAGE: MY HISTORY
+# ---------------------------------------------------------------------------
+def page_history():
+    st.markdown("## 🗂️ My History")
+    rows = get_history(user_id)
+    if not rows:
+        st.info("No saved predictions yet. Run one on the ADR Risk Prediction page.")
+        return
+
+    hist_df = pd.DataFrame([
+        {
+            "Date (UTC)": row["created_at"],
+            "Drug": row["drug_name"],
+            "Risk level": row["risk_level"],
+            "Probability %": round(float(row["probability"]) * 100, 1),
+            "Interaction": "Yes" if row["interaction_detected"] else "No",
+        }
+        for row in rows
+    ])
+    st.dataframe(hist_df, use_container_width=True, hide_index=True)
+
+    for row in rows:
+        label = (
+            f"{row['created_at']} — {row['drug_name']} "
+            f"({row['risk_level']}, {float(row['probability']) * 100:.1f}%)"
+        )
+        with st.expander(label):
+            inputs = json.loads(row["inputs_json"]) if row.get("inputs_json") else {}
+            factors = json.loads(row["factors_json"]) if row.get("factors_json") else []
+            st.markdown("**Inputs**")
+            st.json(inputs)
+            st.markdown("**Contributing factors**")
+            if factors:
+                for factor in factors:
+                    st.markdown(f"- {factor}")
+            else:
+                st.caption("No strongly weighted contributing factors recorded.")
+
+    st.markdown("---")
+    confirm_delete = st.checkbox("Confirm permanent deletion of all my saved predictions")
+    if st.button("Delete my history", disabled=not confirm_delete):
+        delete_history(user_id)
+        st.rerun()
 
 
 # ---------------------------------------------------------------------------
@@ -616,6 +720,7 @@ ROUTES = {
     "💊 Drug Interaction Check": page_interactions,
     "🔍 Explainable AI": page_explainability,
     "📊 Safety Analytics Dashboard": page_dashboard,
+    "🗂️ My History": page_history,
     "ℹ️ About & Limitations": page_about,
 }
 ROUTES[page]()
