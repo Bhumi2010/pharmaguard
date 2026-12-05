@@ -1,0 +1,81 @@
+{
+  "best_model": "Random Forest",
+  "results": {
+    "Logistic Regression": {
+      "accuracy": 0.8988,
+      "precision": 0.8799,
+      "recall": 0.869,
+      "f1_score": 0.8744,
+      "roc_auc": 0.9692
+    },
+    "Random Forest": {
+      "accuracy": 0.9044,
+      "precision": 0.9321,
+      "recall": 0.8243,
+      "f1_score": 0.8749,
+      "roc_auc": 0.9667
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.9,
+      "precision": 0.9374,
+      "recall": 0.8074,
+      "f1_score": 0.8675,
+      "roc_auc": 0.9685
+    }
+  },
+  "feature_importance": {
+    "Logistic Regression": {
+      "num_symptoms": 3.879622696168304,
+      "sym_Swelling": 1.470423574689931,
+      "sym_Hives": 1.3718866797924045,
+      "sym_Nausea": 1.2091537406889723,
+      "sym_Dizziness": 0.9603064278650376,
+      "sym_Headache": 0.9361674554485983,
+      "sym_Fever": 0.9223396361836418,
+      "sym_Rash": 0.9145614895489549,
+      "sym_Itching": 0.91206174158154,
+      "sym_Diarrhea": 0.760741450941285,
+      "sym_Vomiting": 0.7379828969354831,
+      "sym_Stomach_pain": 0.733234454519631,
+      "sym_Drowsiness": 0.6893824890779069,
+      "sym_Constipation": 0.6195199128104018,
+      "sym_Bleeding": 0.5993813698021371
+    },
+    "Random Forest": {
+      "num_symptoms": 0.5477887354936557,
+      "sym_Swelling": 0.07054627109194639,
+      "sym_Hives": 0.057567430430933146,
+      "sym_Nausea": 0.0520455035880351,
+      "sym_Dizziness": 0.02897736703450503,
+      "sym_Fever": 0.027557598112462518,
+      "sym_Rash": 0.02332445379206403,
+      "sym_Headache": 0.02204487549394631,
+      "sym_Itching": 0.02065677437110226,
+      "num_other_medications": 0.014684623946513063,
+      "sym_Stomach_pain": 0.011542765060438952,
+      "sym_Diarrhea": 0.011025649172180732,
+      "sym_Vomiting": 0.01001591193826681,
+      "sym_Drowsiness": 0.009599672588138528,
+      "age": 0.009068401305263273
+    },
+    "Gradient Boosting": {
+      "num_symptoms": 0.8890484879491357,
+      "sym_Swelling": 0.0159586809256897,
+      "sym_Hives": 0.014484591930617732,
+      "num_other_medications": 0.011828893684404035,
+      "sym_Nausea": 0.011346301076314739,
+      "weight_kg": 0.006398228049845521,
+      "age": 0.005321172442540716,
+      "sym_Dizziness": 0.004488914854091555,
+      "drug_name_enc": 0.0044821730184581516,
+      "drug_class_enc": 0.004347608012858445,
+      "sym_Headache": 0.0030335839632476243,
+      "dose_mg": 0.002901000008836292,
+      "sym_Rash": 0.002558057864178682,
+      "dose_per_kg": 0.002471190905540392,
+      "organ_impairment_risk": 0.0013589683887716445
+    }
+  },
+  "n_train": 6400,
+  "n_test": 1600
+}
