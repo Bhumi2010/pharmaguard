@@ -304,16 +304,24 @@ def page_home():
         ("03", "🔍 Explainable AI", "Every prediction ships with the factors that drove it — never a black box.", "explain"),
         ("04", "📊 Safety Analytics", "Explore drug-level ADR patterns discovered across the underlying dataset.", "analytics"),
     ]
+    pillar_routes = {
+        "predict": "🧠 ADR Risk Prediction",
+        "interaction": "💊 Drug Interaction Check",
+        "explain": "🔍 Explainable AI",
+        "analytics": "📊 Safety Analytics Dashboard",
+    }
     for col, (num, title, desc, target_qp) in zip([c1, c2, c3, c4], pillars):
         with col:
             st.markdown(f"""
-            <a href="?page={target_qp}" target="_self" class="pg-card-link">
               <div class="pg-card">
                 <div class="pillar-num">{num}</div>
                 <h4>{title}</h4>
                 <p style="color:var(--muted); font-size:.9rem;">{desc}</p>
-              </div>
-            </a>""", unsafe_allow_html=True)
+              </div>""", unsafe_allow_html=True)
+            if st.button("Open →", key=f"pillar_{target_qp}", use_container_width=True):
+                st.session_state["nav_page"] = pillar_routes[target_qp]
+                st.query_params["page"] = target_qp
+                st.rerun()
 
     st.write("")
     st.markdown("<div class='section-eyebrow'>How it works</div>", unsafe_allow_html=True)
