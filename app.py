@@ -402,8 +402,8 @@ def page_predict():
         try:
             save_prediction(user_id, patient, result)
             st.caption("Saved to your history.")
-        except Exception:
-            st.warning("Could not save this result to your history.")
+        except Exception as exc:
+            st.warning(f"Could not save this result to your history: {exc}")
         level = result["risk_level"]
         badge_class = {"LOW": "badge-low", "MODERATE": "badge-moderate", "HIGH": "badge-high"}[level]
 

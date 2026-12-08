@@ -37,6 +37,14 @@ CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
+INSERT INTO public.profiles (id, email, full_name)
+SELECT
+    id,
+    COALESCE(email, ''),
+    COALESCE(raw_user_meta_data->>'full_name', raw_user_meta_data->>'name', '')
+FROM auth.users
+ON CONFLICT (id) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS public.predictions (
     id BIGSERIAL PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
