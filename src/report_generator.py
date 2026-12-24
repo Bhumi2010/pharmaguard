@@ -1,0 +1,203 @@
+from io import BytesIO
+from datetime import datetime
+from html import escape
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
+
+def generate_prediction_report(patient, result):
+
+    buffer = BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=20 * mm,
+        leftMargin=20 * mm,
+        topMargin=20 * mm,
+        bottomMargin=20 * mm,
+    )
+
+    styles = getSampleStyleSheet()
+
+    styles.add(ParagraphStyle(
+        name="ReportTitle",
+        parent=styles["Title"],
+        fontSize=22,
+        textColor=colors.HexColor("#0F5C5C"),
+        alignment=TA_CENTER,
+        spaceAfter=10,
+    ))
+
+    styles.add(ParagraphStyle(
+        name="SectionHeading",
+        parent=styles["Heading2"],
+        textColor=colors.HexColor("#0F5C5C"),
+        spaceBefore=14,
+        spaceAfter=8,
+    ))
+
+    story = []
+
+    # Title
+    story.append(Paragraph(
+        "PharmaGuard - ADR Prediction Report",
+        styles["ReportTitle"]
+    ))
+
+    story.append(Paragraph(
+        "AI-Based Adverse Drug Reaction Risk Assessment",
+        styles["Normal"]
+    ))
+
+    story.append(Spacer(1, 15))
+
+    # Report information
+    story.append(Paragraph(
+        f"<b>Generated on:</b> "
+        f"{datetime.now().strftime('%d-%m-%Y %H:%M:%S')}",
+        styles["Normal"]
+    ))
+
+    story.append(Spacer(1, 12))
+
+    # Patient information
+    story.append(Paragraph(
+        "1. Patient Information",
+        styles["SectionHeading"]
+    ))
+
+    patient_data = [
+        ["Parameter", "Value"],
+        ["Drug Name", escape(str(patient.get("drug_name", "N/A")))],
+        ["Age", str(patient.get("age", "N/A"))],
+        ["Gender", escape(str(patient.get("gender", "N/A")))],
+        ["Weight", f"{patient.get('weight_kg', 'N/A')} kg"],
+        ["Dose", f"{patient.get('dose_mg', 'N/A')} mg"],
+        [
+            "Other Medications",
+            escape(", ".join(patient.get("other_medications", [])) or "None")
+        ],
+        [
+            "Reported Symptoms",
+            escape(", ".join(patient.get("reported_symptoms", [])) or "None")
+        ],
+    ]
+
+    patient_table = Table(
+        patient_data,
+        colWidths=[55 * mm, 105 * mm]
+    )
+
+    patient_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F5C5C")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 8),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+
+    story.append(patient_table)
+
+    # ADR prediction
+    story.append(Paragraph(
+        "2. ADR Risk Prediction",
+        styles["SectionHeading"]
+    ))
+
+    probability = result.get("probability", 0) * 100
+    risk_level = result.get("risk_level", "N/A")
+
+    prediction_data = [
+        ["Parameter", "Result"],
+        ["ADR Risk Level", risk_level],
+        ["Predicted Probability", f"{probability:.2f}%"],
+        ["Model Used", escape(str(result.get("model_used", "N/A")))],
+        ["Drug Class", escape(str(result.get("drug_class", "N/A")))],
+        [
+            "Drug Interaction Detected",
+            "Yes" if result.get("interaction_detected") else "No"
+        ],
+    ]
+
+    prediction_table = Table(
+        prediction_data,
+        colWidths=[55 * mm, 105 * mm]
+    )
+
+    prediction_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F5C5C")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 8),
+    ]))
+
+    story.append(prediction_table)
+
+    # Contributing factors
+    story.append(Paragraph(
+        "3. Contributing Factors",
+        styles["SectionHeading"]
+    ))
+
+    factors = result.get("contributing_factors", [])
+
+    if factors:
+        for factor, importance in factors:
+            story.append(Paragraph(
+                f"- {escape(str(factor))}",
+                styles["Normal"]
+            ))
+    else:
+        story.append(Paragraph(
+            "No strongly weighted contributing factors identified.",
+            styles["Normal"]
+        ))
+
+    # Known ADRs
+    story.append(Paragraph(
+        "4. Known Adverse Drug Reactions",
+        styles["SectionHeading"]
+    ))
+
+    adrs = result.get("known_adrs_for_drug", [])
+
+    story.append(Paragraph(
+        escape(", ".join(adrs) if adrs else "No data available."),
+        styles["Normal"]
+    ))
+
+    # Disclaimer
+    story.append(Spacer(1, 20))
+
+    story.append(Paragraph(
+        "IMPORTANT MEDICAL DISCLAIMER",
+        styles["SectionHeading"]
+    ))
+
+    story.append(Paragraph(
+        "This report is generated by PharmaGuard, an academic "
+        "AI-based decision-support prototype trained on simulated data. "
+        "The predicted risk is an estimate, not a clinical diagnosis. "
+        "The system is not clinically validated and must not replace "
+        "professional medical advice. Always consult a qualified "
+        "healthcare professional before making medication decisions.",
+        styles["Normal"]
+    ))
+
+    doc.build(story)
+
+    buffer.seek(0)
+
+    return buffer.getvalue()
