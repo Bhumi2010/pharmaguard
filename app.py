@@ -21,6 +21,7 @@ from src.predict import (
     predict_adr_risk, check_pair_interaction, load_comparison_report, DRUGS_KB,
 )
 from src.analytics import get_dashboard_data
+from src.report_generator import generate_prediction_report
 from src.auth import (
     get_google_login_url,
     exchange_oauth_code,
@@ -451,6 +452,23 @@ def page_predict():
         )
         st.caption("⚕️ This is a decision-support estimate based on historical patterns, "
                    "not a clinical diagnosis. Always confirm with a qualified healthcare professional.")
+        # PDF Report Generation
+
+        st.markdown("### 📄 Download Prediction Report")
+
+        try:
+            pdf_bytes = generate_prediction_report(patient, result)
+
+            st.download_button(
+                   label="📥 Download PDF Report",
+                   data=pdf_bytes,
+                   file_name="PharmaGuard_ADR_Report.pdf",
+                   mime="application/pdf",
+                   key="download_adr_report",
+                )
+
+        except Exception as e:
+               st.error(f"Unable to generate PDF report: {e}")
 
 
 # ---------------------------------------------------------------------------
